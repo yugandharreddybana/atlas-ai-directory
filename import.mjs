@@ -68,7 +68,7 @@ if(!quick)await sync('MCP',async()=>{
  }while(cursor)
  return [...rows.values()]
 })
-let repos=new Set()
+await (await import('./enrich.mjs')).enrich(db);let repos=new Set()
 for(let {items} of Object.values(db))for(let a of items){
  let repo=a[4]?.repo||a[3]?.match(/^https:\/\/github.com\/([\w.-]+\/[\w.-]+)(?:\/|$)/i)?.[1]?.replace(/\.git$/,'')
  if(repo){a[4]={...a[4],repo};repos.add(repo)}
@@ -86,4 +86,5 @@ while(queue.length){
 console.log('GitHub',Object.keys(stats).length)
 fs.writeFileSync('site/stars.json',JSON.stringify(stats))
 fs.writeFileSync('site/catalog.json',JSON.stringify(db))
+
 
