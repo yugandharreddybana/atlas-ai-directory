@@ -1,0 +1,154 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Atlas • AI directory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f8f5;color:#192023;font:15px system-ui}main,header{width:min(1140px,92%);margin:auto}header,nav,.row,article div{display:flex;align-items:center;gap:12px}header{height:80px}strong{font-size:25px;letter-spacing:-1px;margin-right:auto}strong span{color:#eb5426}button,select,input,a{font:inherit;color:inherit}button,select,a{cursor:pointer;border:1px solid #dddeda;background:white;padding:10px 15px;border-radius:9px;font-weight:550;font-size:14px;text-decoration:none}button:hover,a:hover{border-color:#e65a31}section{background:#14292b;color:white;border-radius:22px;position:relative;overflow:hidden;padding:44px 5%}canvas{position:absolute;inset:0;width:100%;height:100%}section>*:not(canvas){position:relative}small{font:600 12px monospace;letter-spacing:1.6px;color:#ff986c}h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.055em;margin:10px 0 24px;line-height:1.1}label{display:flex;align-items:center;background:white;border-radius:12px;padding:0 17px;max-width:645px;color:#586367;gap:12px;font-size:25px}input{width:100%;height:58px;border:none;font-size:16px;outline:none}label:focus-within{outline:3px solid coral}kbd{font-size:14px;border:1px solid #ddd;padding:3px 8px;border-radius:5px}nav{margin:30px 0 24px;flex-wrap:wrap;gap:7px}nav button{background:none;border-color:transparent;padding:10px 13px}button.active,a{background:#192829;color:white}select{margin-left:auto}.row{justify-content:space-between}h2{letter-spacing:-.8px;margin:0 0 17px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:16px}article,dialog{border:1px solid #e2e3df;background:white;padding:22px;border-radius:16px;overflow-wrap:anywhere}article{display:flex;flex-direction:column;gap:14px}article button{margin-left:auto;padding:6px;border:0;color:#677174;font-size:21px}article button[aria-pressed=true]{color:#dd421a}i{font:700 19px system-ui;background:var(--bg);color:white;width:44px;height:44px;display:grid;place-items:center;border-radius:12px}b{background:#eef1ee;font-size:12px;padding:5px 9px;border-radius:6px}h3{margin:0;font-size:19px;letter-spacing:-.4px}p{line-height:1.55;color:#596367;margin:0}article p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}article footer{margin-top:auto;padding-top:14px;border-top:1px solid #eee;display:flex;gap:8px}footer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#657073;font-size:13px}article footer button{font-size:14px;color:#263534;padding:0;white-space:nowrap}dialog{max-width:min(500px,92%);color:inherit}dialog::backdrop{background:#10222388}dialog p{margin:18px 0;white-space:pre-line}a{display:inline-block}#more{display:block;margin:28px auto}[hidden]{display:none!important}main{padding-bottom:60px}@media(max-width:750px){select{margin:0}header button{padding:9px}nav{margin:18px 0}nav button{padding:8px}canvas{opacity:.36}section{padding:32px 6%}kbd{display:none}}
+aside{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 12px}#note{font-size:14px;color:#56716e}dialog{width:620px;max-width:94vw;padding:30px}#extra{line-height:1.6}#extra h3{margin-top:20px}#extra select{margin:12px 0}#extra button,#extra a{display:inline-block;margin:5px 6px 5px 0}#extra pre{white-space:pre-wrap;background:#78888820;padding:15px;border-radius:8px}body.dark{background:#101719;color:#eef6ef;color-scheme:dark}.dark :is(article,button,select,dialog){background:#1a2629;border-color:#354748;color:inherit}.dark :is(p,footer span,#note){color:#b4c7c5}.dark b,.dark button.active{background:#34504d}.dark input{background:white;color:#182326}.dark footer{border-color:#354748}.dark button:hover{border-color:coral}button:focus-visible{outline:3px solid coral}#hot.active{background:#bd411b;color:white}article b{font-weight:550}@media(max-width:570px){header{gap:4px}header button{font-size:12px;padding:8px 6px}strong{font-size:20px}dialog{padding:18px}}
+</style>
+<header><strong><span>✳</span> Atlas</strong><button id=theme>◐ Theme</button><button id=sources>Sources</button><button id=saved>♡ Saved</button></header>
+<main><section><canvas></canvas><small>AI RESOURCE DIRECTORY</small><h1>Find your next AI tool<span style="color:coral">.</span></h1><label><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input aria-label="Search directory" type=search placeholder="Search skills, MCP servers, plugins and certifications"><kbd>/</kbd></label></section><aside><button id=hot>↗ Trending skills</button><button id=ai>✦ AI matches</button><button id=path>Learning paths</button><button id=submit>＋ Submit</button></aside><div id=note role=status>Loading catalog…</div>
+<nav></nav><div class=row><h2 id=count aria-live=polite></h2></div><div id=grid></div><button id=more>Show more ↓</button></main>
+<dialog><form method=dialog><button style="float:right">Close</button></form><h2></h2><p></p><a target=_blank rel="noopener noreferrer">Visit source ↗</a><div id=extra></div></dialog>
+<script type=module>
+const $=s=>document.querySelector(s),q=$('input'),dlg=$('dialog')
+const aws='https://aws.amazon.com/certification/certified-',google='https://cloud.google.com/learn/certification/'
+const [db,stats]=await Promise.all(['catalog','stars'].map(k=>fetch(k+'.json').then(r=>r.json())))
+let all=Object.entries(db).flatMap(([t,v])=>v.items.map(([n,o,d,u,m={}])=>({m,t,n,o,d:d||n,u,id:[t,o,n].join('|')})))
+let fav=new Set(JSON.parse(localStorage.atlasSaved||'[]')),only=false,type='All',limit=18
+let picks=['Frontend Design','Figma','Generative AI Leader','Pdf','Github','Code Review','Mcp Builder','Slack','AI Practitioner']
+let featured=picks.map(n=>all.find(x=>x.n===n&&x.t!=='MCP')).filter(Boolean)
+featured.splice(1,0,...all.filter(x=>x.t==='MCP'&&/playwright|github/i.test(x.o)&&/microsoft|io.github.github\//i.test(x.o)).slice(0,1))
+all=[...new Set([...featured,...all])]
+function show(n,d,u){$('#extra').replaceChildren();
+$('dialog h2').textContent=n;$('dialog p').textContent=d
+let a=$('a');a.hidden=true
+try{let url=new URL(u);if(url.protocol==='https:'){a.href=url.href;a.textContent='Visit '+url.hostname+' ↗';a.hidden=false}}catch{}
+dlg.showModal()}
+$('#sources').onclick=()=>show('Catalog sources',Object.entries(db).map(([t,v])=>t+' · '+v.items.length+(t==='MCP'&&v.items.length===50019?' (partial snapshot)':'')+' · '+({Plugin:'Claude plugins',Skill:'Anthropic and skills.sh',MCP:'Official MCP registry',Certification:'AWS and Google Cloud'})[t]+'\n'+(v.date?'Imported '+new Date(v.date).toLocaleString():'Handpicked by career goal')).join('\n\n')+'\n\nReload the page after imports. Review third-party code and permissions before installing.')
+for(let t of ['All','Skill','MCP','Plugin','Certification']){
+let btn=document.createElement('button');btn.textContent=t==='All'?'All resources':t==='MCP'?'MCP servers':t+'s';btn.value=t;btn.onclick=()=>{resetMode();type=t;render()};$('nav').append(btn)}
+$('nav').insertAdjacentHTML('beforeend','<select aria-label="Filter by goal"><option value="">All goals</option><option value="code|develop|programming|software|debug">Write code</option><option value="design|figma|canvas">Design</option><option value="data|analytics|spreadsheet">Analyze data</option><option value="business|marketing|sales">Grow a business</option><option value="beginner">Learn the basics</option><option value="engineering|machine learning">ML engineering</option></select>')
+function render(more=false){
+if(!more)limit=18
+for(let b of document.querySelectorAll('nav button'))b.classList.toggle('active',type===b.value)
+$('#saved').classList.toggle('active',only);$('#saved').textContent='♡ Saved '+fav.size
+let words=q.value.toLowerCase().trim().split(/\s+/),goal=new RegExp($('select').value,'i')
+let result=(matches||all).filter(x=>{
+let s=x.search??= [x.n,x.o,x.d,x.t].join(' ').toLowerCase()
+return (!hotMode||x.m.trend)&&(!only||fav.has(x.id))&&(type==='All'||type===x.t)&&goal.test(s)&&(matches||words.every(w=>s.includes(w)))})
+if(hotMode)result.sort((a,b)=>b.m.trend-a.m.trend)
+$('#count').textContent=(hotMode?'Trending skills':matches?'AI matches':only?'Saved':'Explore')+' · '+result.length.toLocaleString()
+$('#more').hidden=result.length<=limit
+let grid=$('#grid');grid.replaceChildren()
+if(!result.length)grid.textContent=only?'No matching bookmarks. Use the heart on a resource to save it.':'No matches. Try another search or choose All goals.'
+for(let x of result.slice(0,limit)){
+let el=document.createElement('article')
+el.innerHTML='<div><i></i><b></b><button></button></div><h3></h3><p></p><footer><span></span><button>Details ↗</button></footer>'
+let set=(s,v)=>el.querySelector(s).textContent=v
+set('h3',x.n);set('p',x.d);set('span',x.o);set('b',x.t+(x.m.trend?'  ↗ '+x.m.trend.toLocaleString():'')+(stats[x.m.repo]?'  ★ '+stats[x.m.repo].stars.toLocaleString():''));set('i',x.n.slice(0,2).toUpperCase())
+el.style.setProperty('--bg',['#257364','#be542c','#5955ac','#246cac','#282c30'][x.n.charCodeAt(0)%5])
+let heart=el.querySelector('button')
+heart.setAttribute('aria-label','Save '+x.n);heart.setAttribute('aria-pressed',fav.has(x.id));heart.textContent=fav.has(x.id)?'♥':'♡'
+heart.onclick=()=>{fav.has(x.id)?fav.delete(x.id):fav.add(x.id);localStorage.atlasSaved=JSON.stringify([...fav]);render(true)}
+el.querySelector('footer button').onclick=()=>detail(x)
+grid.append(el)}}
+$('#saved').onclick=()=>{resetMode();only=!only;type='All';q.value=$('select').value='';render()}
+$('#more').onclick=()=>{limit+=18;render(true)}
+const repo='https://github.com/yugandharreddybana/atlas-ai-directory/issues',note=$('#note'),extra=$('#extra')
+let matches=null,hotMode=false,seq=0,model
+function resetMode(){matches=null;seq++;hotMode=false;$('#hot').classList.remove('active');note.textContent='↗ Recent installs on skills.sh   ·   ★ GitHub repository stars   ·   '+(db.MCP.items.length===50019?'Partial MCP snapshot':'MCP import '+new Date(db.MCP.date).toLocaleDateString())}
+resetMode()
+document.body.classList.toggle('dark',localStorage.theme?localStorage.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches)
+$('#theme').onclick=()=>{localStorage.theme=document.body.classList.toggle('dark')?'dark':'light'}
+$('#hot').onclick=()=>{resetMode();type='Skill';only=false;hotMode=true;$('#hot').classList.add('active');q.value=$('select').value='';render()}
+q.oninput=$('select').onchange=()=>{resetMode();render()}
+function add(tag,text,url){let a=document.createElement(tag);a.textContent=text;if(url){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}extra.append(a);return a}
+$('#submit').onclick=()=>{show('Submit a resource','Submissions are public GitHub issues. Include the publisher, source, license, use case and setup documentation. Never include credentials.');add('a','Open submission form',repo+'/new?title=Submission%3A+&body='+encodeURIComponent('Type:\nName:\nPublisher:\nSource URL:\nLicense:\nUse case:\nSetup docs:\n'))}
+function detail(x){
+let m=x.m,r=stats[m.repo],cert=x.t==='Certification'
+show(x.n,x.o+' · '+x.t+'\n\n'+x.d,x.u)
+if(cert){
+add('h3','Where it helps')
+add('p',/Business/.test(x.d)?'Use this path for product planning, adoption and evaluating AI projects.':/Beginner/.test(x.d)?'Build foundational vocabulary before specializing in implementation.':'Prepare for hands-on cloud engineering and architecture roles.')
+add('p','Use the provider link above to check exam objectives, current fees and registration.')
+}else{
+add('h3','Use with your agent')
+let select=add('select','');select.setAttribute('aria-label','Choose agent')
+for(let name of ['Claude Code','Codex','Cursor','GitHub Copilot'])select.add(new Option(name,name))
+select.value=localStorage.agent||'Claude Code'
+let steps=add('pre','')
+select.onchange=()=>{
+let a=localStorage.agent=select.value,cli=['claude-code','codex','cursor','github-copilot'][select.selectedIndex]
+let slug=m.slug||x.u?.split('/').pop(),src=m.repo
+let safe=/^[a-z0-9][\w.-]*$/i.test(slug)&&/^[a-z0-9][\w.-]*\/[a-z0-9][\w.-]*$/i.test(src)
+steps.textContent=x.t==='Skill'?(safe?'In your project terminal with Node.js installed, review the repository first, then run\n\nnpx skills add '+src+' --skill '+slug+' -a '+cli+'\n\nRestart '+a+' and check the skills list.':'Open the source and follow the publisher’s skill setup instructions.'):x.t==='Plugin'?(a==='Claude Code'&&/^[\w-]+$/.test(slug)?'In Claude Code, run\n\n/plugin install '+slug+'@claude-plugins-official\n\nThen run /reload-plugins.':'This listing targets Claude Code. A native '+a+' plugin is unconfirmed. Check the publisher for a compatible MCP or skill.'):
+'Connect this server in '+a+'. '+(m.remote?'Registry HTTP endpoint\n'+m.remote+'\n':'Find the transport and launch command or HTTP endpoint in the publisher documentation. ')+[
+'Use claude mcp add --transport http NAME URL for HTTP, or claude mcp add NAME -- COMMAND ARGS for local servers.',
+'Use codex mcp add NAME --url URL for HTTP, or codex mcp add NAME -- COMMAND ARGS for local servers.',
+'Open Cursor Settings → Tools & MCP → Add Custom MCP. Add the publisher configuration under mcpServers in .cursor/mcp.json.',
+'In VS Code, run MCP: Add Server from the command palette, choose HTTP or stdio and enter the publisher settings.'
+][select.selectedIndex]+'\nReplace placeholders with verified values. Authenticate as directed and check the tool list.'
+}
+select.onchange()
+add('h3','Popularity and trust signals')
+if(m.total||m.trend)add('div','skills.sh installs • '+(m.trend?m.trend.toLocaleString()+' trending window  ':'')+(m.total?m.total.toLocaleString()+' total':''))
+if(m.repo)add('a','GitHub • '+m.repo,'https://github.com/'+m.repo)
+add('div',r?'★ '+r.stars.toLocaleString()+' repository stars as of '+new Date(r.date).toLocaleDateString():'GitHub stars unavailable')
+if(r){let recent=Date.now()-Date.parse(r.pushed)<31536000000,license=r.license&&r.license!=='NOASSERTION'
+add('div','Repository signals '+[!r.archived,recent,!!license].filter(Boolean).length+'/3 • '+(r.archived?'Archived':'Not archived')+' • '+(recent?'Updated in past year':'No recent push recorded')+' • '+(license?r.license:'License unclear'))}
+add('p','No security audit. Review code, permissions and data access before installing. Stars may cover several tools in one repository.')
+}
+let key='Review • '+x.n.slice(0,75)+' • '+x.o.slice(0,75)
+add('a','Read reviews',repo+'?q='+encodeURIComponent('is:issue in:title "'+key+'"'))
+add('a','Write a review',repo+'/new?title='+encodeURIComponent(key)+'&body='+encodeURIComponent('Resource: '+x.u+'\nRating (1–5):\nWhat worked:\nLimitations:\n'))
+}
+$('#path').onclick=()=>{
+show('Compare learning paths','Choose your goal and cloud platform. These suggested sequences are optional. Check each provider for prerequisites.')
+let goal=add('select','');goal.setAttribute('aria-label','Career goal')
+for(let s of ['Business leadership','ML engineering','Agent architecture'])goal.add(new Option(s))
+let cloud=add('select','');cloud.setAttribute('aria-label','Cloud provider')
+for(let s of ['Both providers','AWS','Google Cloud'])cloud.add(new Option(s))
+let start=extra.children.length
+goal.onchange=cloud.onchange=()=>{
+while(extra.children.length>start)extra.lastChild.remove()
+for(let o of ['AWS','Google Cloud']){
+if(cloud.selectedIndex&&cloud.value!==o)continue
+add('h3',o)
+let choices=all.filter(x=>x.t==='Certification'&&x.o===o)
+for(let [i,re] of [/Practitioner|Leader/,[/Strategist|Leader/,/Machine Learning/,/Agentic/][goal.selectedIndex]].entries()){
+let x=choices.find(x=>re.test(x.n))
+if(!x){add('div','No dedicated match in this catalog.');continue}
+if(i&&/Leader/.test(x.n))continue
+add('button',(i+1)+' • '+x.n).onclick=()=>detail(x);add('div',x.d)
+}}};goal.onchange()
+}
+$('#ai').onclick=async()=>{
+resetMode();let id=seq,query=q.value.trim()
+if(!query){note.textContent='Describe a task in search, then choose AI matches. The first use downloads a language model.';q.focus();return}
+note.textContent='Loading a local language model and ranking candidates…'
+let tokens=query.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(t=>!['the','and','for','want','with','can','how','need'].includes(t))||[]
+let pool=all.filter(x=>(type==='All'||type===x.t)&&(!only||fav.has(x.id))&&new RegExp($('select').value,'i').test(x.n+' '+x.d))
+let top=pool.map(x=>[x,tokens.reduce((s,t)=>s+Number(x.n.toLowerCase().includes(t))*3+Number(x.d.toLowerCase().includes(t)),0)]).sort((a,b)=>b[1]-a[1]).slice(0,48).map(a=>a[0])
+try{
+let {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/transformers.min.js')
+model??=await pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',{dtype:'q8'})
+let vec=[]
+for(let texts=[query,...top.map(x=>(x.n+' '+x.d).slice(0,240))];texts.length;){
+if(id!==seq)return
+vec.push(...(await model(texts.splice(0,6),{pooling:'mean',normalize:true})).tolist())}
+let v=vec.shift()
+top=top.map((x,i)=>[x,v.reduce((s,b,j)=>s+b*vec[i][j],0)]).sort((a,b)=>b[1]-a[1]).map(a=>a[0])
+if(id===seq)note.textContent='Ranked on your device from up to 48 keyword candidates.'
+}catch{model=null;if(id===seq)note.textContent='Model unavailable. Showing keyword matches instead.'}
+if(id===seq){matches=top.slice(0,12);render()}
+}
+
+document.onkeydown=e=>{if(e.key==='/'&&!dlg.open&&document.activeElement!==q){e.preventDefault();q.focus()}}
+render()
+let c=$('canvas'),ctx=c.getContext('2d')
+function paint(){let w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2
+for(let j=0;j<55;j++)for(let k=0;k<115;k++){
+let t=k/115,y=h*(.46+.31*Math.sin(t*6+j*.029)+.009*j)
+ctx.fillStyle='rgba(255,'+(110+j*2)+',83,'+t+')';ctx.beginPath();ctx.arc(w*(.51+t*.51),y,1+t*3,0,7);ctx.fill()}}
+onresize=paint;paint()
+</script></html>
+
+
