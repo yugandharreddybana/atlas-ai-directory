@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 const read=n=>JSON.parse(fs.readFileSync('site/'+n+'.json')),write=(n,v)=>fs.writeFileSync('site/'+n+'.json',JSON.stringify(v))
 let db=read('catalog'),feeds=read('discovery'),stats=read('stars')
-const report=[],seen=new Set()
+const report=[],seen=new Map()
 for(let [t,v] of Object.entries(db)){
  v.items=v.items.filter(a=>include(t,a))
  report.push([t,{MCP:'Official MCP registry',Plugin:'Claude & Codex marketplaces',Skill:'skills.sh, Anthropic & OpenAI',Certification:'AWS & Google Cloud'}[t],v.items.length,v.date])
@@ -9,8 +9,8 @@ for(let [t,v] of Object.entries(db)){
 function include(t,a){
  let m=a[4]||{},key=[t,m.repo||a[1],m.slug||a[0]].join('|').toLowerCase()
  if(t==='MCP')key=t+'|'+(m.pkg||a[1]+'|'+a[0])
- if(seen.has(key))return false
- seen.add(key);return true
+ if(seen.has(key)){let prev=seen.get(key);if(m.path){prev[4]={...m,...prev[4]};if(m.rich)prev[2]=a[2]}return false}
+ seen.set(key,a);return true
 }
 for(let [name,{items,t,date}] of Object.entries(feeds)){
  let added=0

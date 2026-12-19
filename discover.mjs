@@ -12,7 +12,7 @@ function feed(name,t,fn){jobs.push(async()=>{
 try{
 let items=(await fn()).filter(a=>a[0]&&a[1]&&/^https:\/\//.test(a[3]))
 if(!items.length)throw Error('empty')
-let old=new Map((feeds[name]?.items||[]).map(a=>[a[3],a]));for(let a of items)if(a[4]?.path&&old.get(a[3])?.[4]?.rich){a[2]=old.get(a[3])[2];a[4].rich=true};feeds[name]={t,date:new Date(),items};console.log(name,items.length)
+let old=new Map((feeds[name]?.items||[]).map(a=>[a[3],a]));for(let a of items)if(a[4]?.path&&old.get(a[3])?.[4]?.rich&&old.get(a[3])[4].sha===a[4].sha){a[2]=old.get(a[3])[2];a[4].rich=true};feeds[name]={t,date:new Date(),items};console.log(name,items.length)
 }catch(e){console.log('Skipped',name,e.message)}
 })}
 feed('Microsoft Learn','Certification',async()=> (await get('https://learn.microsoft.com/api/catalog/?type=certifications')).certifications.filter(c=>/\bAI\b|machine learning|copilot|agentic|data scientist/i.test(c.title)&&!c.title.includes('Retired')).map(c=>[c.title.replace('Microsoft Certified: ',''),'Microsoft',c.subtitle.replace(/<[^>]*>/g,' ').trim().slice(0,600),c.url]))
@@ -35,13 +35,13 @@ for(let repo of repos){
  let root='https://github.com/'+repo+'/tree/HEAD/'
  feed(repo,'Skill',async()=>{
  let tree=(await get(gh+'repos/'+repo+'/git/trees/HEAD?recursive=1')).tree
- let paths=tree.filter(x=>x.type==='blob'&&/(^|\/)SKILL\.md$/.test(x.path)&&!/(node_modules|examples?\/|templates?\/|tests?\/|fixtures|vendor\/|\.archive)/i.test(x.path)).map(x=>x.path)
+ let hashes=new Map(tree.map(x=>[x.path,x.sha]));let paths=tree.filter(x=>x.type==='blob'&&/(^|\/)SKILL\.md$/.test(x.path)&&!/(node_modules|examples?\/|templates?\/|tests?\/|fixtures|vendor\/|\.archive)/i.test(x.path)).map(x=>x.path)
  let list=[],seen=new Set()
  for(let path of paths){
  let slug=path.split('/').at(-2)||repo.split('/')[1]
  if(!/^[\w-]+$/.test(slug)||seen.has(slug))continue
  seen.add(slug)
- list.push([title(slug),repo,'Skill for '+slug.replaceAll('-',' ')+'. Read the workflow and prerequisites in SKILL.md.',root+path.slice(0,-8),{repo,slug,path}])
+ list.push([title(slug),repo,'Skill for '+slug.replaceAll('-',' ')+'. Read the workflow and prerequisites in SKILL.md.',root+path.slice(0,-8),{repo,slug,path,sha:hashes.get(path)}])
  }
  return list
  })
@@ -55,13 +55,14 @@ let tasks=[]
 for(let f of Object.values(feeds))for(let a of f.items){
 let m=a[4]
 if(!m?.path||m.rich)continue
-tasks.push(async()=>{try{
+let enrich=async()=>{try{
 let s=await get(raw+m.repo+'/HEAD/'+m.path,false)
 let d=s.match(/^description:[ \t]*([^\n]+(?:\n[ \t]+[^\n]+)*)/m)?.[1]?.replace(/^[>|'"\s-]+|["'\s]+$/g,'').replace(/\s+/g,' ')
 if(d?.length>12){a[2]=d.slice(0,600);m.rich=true}
-}catch{}})
+}catch{}}
+enrich.priority=m.repo==='obra/superpowers'?0:Math.random()+1;tasks.push(enrich)
 }
-await load(tasks.sort(()=>Math.random()-.5).slice(0,process.env.GITHUB_ACTIONS?1800:100))
+await load(tasks.sort((a,b)=>a.priority-b.priority).slice(0,process.env.GITHUB_ACTIONS?2500:20))
 fs.writeFileSync(file,JSON.stringify(feeds))
 console.log('Feeds',Object.keys(feeds).length)
 
