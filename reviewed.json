@@ -1,0 +1,32 @@
+{
+  "a1622e44fa1b051d080b226114652ae72d8dc1017653d5c0ecf9ca76598b8bd7": {
+    "explanation": "Checks a pull request from multiple perspectives and filters low-confidence findings to reduce noise.",
+    "scenario": "A checkout change touches both cart totals and discount handling. The reviewer wants a short list of credible defects before merging.",
+    "prompt": "Review PR 184 for regressions in discount handling. For each high-confidence issue, identify the changed line and show a cart where the total would be wrong. Keep the review local."
+  },
+  "0e9d6b5c0f5ad8b4b5cfb0c71f34dd9037d80f8f42ed4bc3e95c92bcd76323fc": {
+    "explanation": "Lets an agent read repository files, inspect changes and work with GitHub issues and pull requests using your granted permissions.",
+    "scenario": "A release manager needs to find open issues that still block a mobile release and connect them to pending fixes.",
+    "prompt": "List open issues labeled release-blocker in our mobile repository. Match them to open pull requests, link each pair and flag blockers with no fix. Do not edit anything."
+  },
+  "5da6e0d090f3dc575c2d8079a6c7783224387d5108d177ecbc186efd23922eef": {
+    "explanation": "Clarifies what a proposed feature should achieve before implementation starts.",
+    "scenario": "A shop owner asks for category filters. The team needs to understand whether shoppers struggle with navigation or finding products in stock before choosing a design.",
+    "prompt": "We want to add category filters to our store. Ask me one question at a time about how shoppers browse, then summarize the problem and what success would look like."
+  },
+  "501b88d4ebca28fe812b4acef7564e309eb07199bc9980f810c14bdf1fc722d2": {
+    "explanation": "Reviews recent code changes so you can catch problems before submitting a pull request.",
+    "scenario": "You have just changed a date picker and want another review before sharing the branch.",
+    "prompt": "Review my last commit to the date picker. Focus on empty values and dates near midnight. Give one test case for each problem you find."
+  },
+  "1e6002f4d20dcc243d8542798b8572f1f8c15e960fc8f9d38f3a1ebc2799c7c6": {
+    "explanation": "Reviews changes for correctness and challenges each potential defect before reporting it.",
+    "scenario": "A fix changes how an invoice is rounded. The reviewer needs to distinguish a real billing error from a harmless formatting difference.",
+    "prompt": "Check my invoice rounding change. For each suspected defect, try to disprove it using the existing tests and show a failing input if it still holds."
+  },
+  "615bf4234d72c3346bcd062f4bf3cfb04398dd5ed67aa61bbf89555807681967": {
+    "explanation": "Helps teams request reviews, evaluate feedback and verify fixes with evidence.",
+    "scenario": "Two reviewers disagree on a suggested refactor. The author needs to decide what to change before marking the work complete.",
+    "prompt": "Compare these review comments with the current parser and its tests. Separate demonstrated defects from preferences and propose a verification step for each requested change."
+  }
+}

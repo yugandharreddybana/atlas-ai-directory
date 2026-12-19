@@ -46,19 +46,20 @@ body #extra .tabbar button.selected{color:var(--accent);border-bottom:2px solid 
 @media(max-width:600px){header{gap:4px}main h1{font-size:28px}main>section{padding-top:20px}body .examples button,body.dark .examples button{font-size:11px}dialog{padding:16px}#extra .tabbar{top:-16px;gap:11px}body #extra .tabbar button{font-size:12px}article i{width:32px;height:32px}article b{font-size:11px}}
 </style>
 <header><strong><span>✳</span> Atlas</strong><button id=theme>◐ Theme</button><button id=sources>Sources</button><button id=saved>♡ Saved</button></header>
-<main><section><canvas></canvas><small><span id="coverage">DAILY DIRECTORY</span></small><h1>Find the right tools for your agent</h1><label><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input aria-label="Search directory" type=search placeholder="Describe a task or search by name"><kbd>/</kbd></label><div class=examples>Try <button>Design a website</button><button>Analyze spreadsheets</button><button>AI certifications</button></div></section><aside><button id=hot>↗ Trending skills</button><button id=ai>✦ AI matches</button><button id=path>Learning paths</button><button id=submit>＋ Submit</button></aside><div id=note role=status>Loading catalog…</div>
+<main><section><small><span id="coverage">DAILY DIRECTORY</span></small><h1>Find the right tools for your agent</h1><label><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input aria-label="Search directory" type=search placeholder="Describe a task or search by name"><kbd>/</kbd></label><div class=examples>Try <button>Design a website</button><button>Analyze spreadsheets</button><button>AI certifications</button></div></section><aside><button id=hot>↗ Trending skills</button><button id=ai>✦ AI matches</button><button id=path>Learning paths</button><button id=submit>＋ Submit</button></aside><div id=progress role=status>Loading full directory…</div><div id=note role=status>Loading catalog…</div>
 <nav></nav><div class=filters><select id=origin aria-label="Source"><option value="">All sources</option></select><select id=order aria-label="Sort"><option value="">Recommended</option><option value=stars>Most stars</option><option value=installs>Most skill installs</option><option value=name>Name A–Z</option></select><button id=export hidden>Export saved ↓</button><button id=clear>Reset filters</button></div><div class=row><h2 id=count aria-live=polite></h2></div><div id=grid></div><button id=more>Show more ↓</button></main>
 <dialog><form method=dialog><button style="float:right">Close</button></form><h2></h2><p></p><a target=_blank rel="noopener noreferrer">Visit source ↗</a><div id=extra></div></dialog>
 <script type=module>
 const $=s=>document.querySelector(s),q=$('input'),dlg=$('dialog')
 
 document.querySelector('main').inert=true
-const read=async k=>{let r=await fetch(k+'.json');if(!r.ok)throw Error(k);return r.json()}
-const [{db,report,count},stats]=await Promise.all([read('browse'),read('stars')]).catch(e=>{$('#note').textContent='The directory could not load. Refresh to try again.';throw e})
+const boot=await fetch('boot.json',{cache:'no-cache'}).then(r=>r.json())
+async function compressed(name){let r=await fetch(name+'.bin?v='+boot.version);if(!r.ok)throw Error(name);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()}
+const {db,report,count,stats,total,guideCount}=await compressed('start').catch(e=>{$('#note').textContent='The directory could not load. Refresh to try again.';throw e})
 document.querySelector('main').inert=false
 function entry(t,[n,o,d,u,m]){return {m:m||{},t,n,o,d:d||n,u,id:[t,o,n].join('|')}}
 let all=Object.entries(db).flatMap(([t,v])=>v.items.map(a=>entry(t,a)))
-$('#coverage').textContent=(all.length+count-db.MCP.items.length).toLocaleString()+' RESOURCES   /   DAILY UPDATES'
+$('#coverage').textContent=total.toLocaleString()+' RESOURCES   /   DAILY UPDATES'
 let fav=new Set(JSON.parse(localStorage.atlasSaved||'[]')),only=false,type='All',limit=18
 const guides={
 'brainstorming':['Turn a rough idea into an agreed design before writing code.','I want to add team invitations. Ask about constraints, compare two approaches and draft acceptance criteria.'],
@@ -78,7 +79,8 @@ const guides={
 'diagnosing-superpowers':['Investigate why a Superpowers workflow is missing or behaving unexpectedly.','Check why my installed skills are not appearing and suggest the least disruptive fix.']
 }
 const groupsByRepo=new Map(),parents=new Map(),bundles=new Map()
-for(let x of all){
+function buildCollections(entries){
+for(let x of entries){
  if(!['Skill','Plugin'].includes(x.t))continue
  let r=x.m.repo
  if(x.m.codex&&x.m.slug==='superpowers')r='obra/superpowers'
@@ -87,7 +89,7 @@ for(let x of all){
  if(!groupsByRepo.has(r))groupsByRepo.set(r,[])
  groupsByRepo.get(r).push(x)
 }
-for(let [r,items] of groupsByRepo){
+for(let [r,items] of groupsByRepo){if(bundles.has("Collection|"+r))continue
  if(items.length<2)continue
  let skills=items.filter(x=>x.t==='Skill'),plugins=items.filter(x=>x.t==='Plugin')
  let n=r==='obra/superpowers'?'Superpowers':r==='openai/skills'?'OpenAI skills':r==='anthropics/skills'?'Anthropic skills':r.split('/').pop().replaceAll('-',' ').replace(/\b\w/g,c=>c.toUpperCase())
@@ -97,6 +99,8 @@ for(let [r,items] of groupsByRepo){
  bundles.set(pack.id,pack)
  for(let x of items)parents.set(x,pack)
 }
+}
+buildCollections(all)
 const superpack=bundles.get('Collection|obra/superpowers')
 function grouped(rows){
  let results=[],seen=new Set()
@@ -186,7 +190,7 @@ el.onclick=e=>{if(!e.target.closest('button'))detail(x)};grid.append(el)}}
 $('#saved').onclick=()=>{resetMode();only=!only;type='All';$('#origin').value='';origins();q.value=$('#goal').value='';render()}
 $('#more').onclick=()=>{limit+=18;render(true)}
 const repo='https://github.com/yugandharreddybana/atlas-ai-directory/issues',note=$('#note'),extra=$('#extra')
-let loaded=false,timer
+let loaded=false,timer,prevKey,prevResult
 const groups=['pdf documents document docx word','excel spreadsheet spreadsheets csv xlsx sheets','presentation slides powerpoint pptx decks','website websites frontend design figma interface ui css','video videos movie animation','image images photos picture graphics','sql postgres database databases postgresql supabase','email emails gmail inbox outlook','meeting meetings transcript notes transcription','automate automation workflows zapier n8n','test testing playwright browser qa','marketing seo growth ads','beginner beginners basics foundational fundamentals practitioner associate','certification certifications exam credential certified','python pandas jupyter','github git pull review commits','deploy hosting vercel deployment','research papers literature arxiv','chatbot chatbots agents assistant bot','audio music speech voice','dashboard dashboards visualization charts analytics','finance financial stocks trading','translate translation language','resume cv jobs hiring','code coding developer programming software','agentic agent agents'].map(g=>g.split(' '))
 const ignore=new Set('analyze analyse generate learn i we is how can make create build help need want find looking best a an for the with on of using use me to my that from in and or please do this tools tool ai would like should could'.split(' '))
 const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}+#]+/gu,' ').trim()
@@ -197,9 +201,11 @@ if(category)words=words.filter(w=>! /^(certifications?|credentials?|exams?|mcps?
 if(!category&&!words.length&&text)words=[text]
 let terms=words.map(w=>[w,groups.find(g=>g.includes(w))||[]])
 let goal=$('#goal').value,filter=$('#origin').value,sort=$('#order').value
+let cacheKey=JSON.stringify([text,goal,filter,sort,neural,type,only,hotMode,all.length,localStorage.atlasSaved]);if(cacheKey===prevKey)return prevResult
 let candidates=[],savedRepos=new Set(all.filter(x=>fav.has(x.id)&&x.m.repo).map(x=>x.m.repo))
 for(let x of all){
 if(category&&category!==x.t||type!=='All'&&type!==x.t||only&&!fav.has(x.id)||hotMode&&!x.m.trend||filter&&filter!==source(x))continue
+if(x.t==='MCP'&&!words.length&&!goal&&!sort&&!savedRepos.size&&!featured.includes(x)&&!stats[x.m.repo]){x.score=0;candidates.push(x);continue}
 let score=0,hit=0
 if(goal||words.length){
 let s=x.search??=norm([x.n,parents.get(x)?.n||'',x.o.replace(/^io\.github\./i,''),x.d,x.t].join(' '))
@@ -245,7 +251,7 @@ let key=x.t==='MCP'?x.o:x.m.repo||x.o,h=counts.get(key)||0
 if(first.length<48&&h<3&&!titles.has(x.n.toLowerCase())){titles.add(x.n.toLowerCase());first.push(x);counts.set(key,h+1)}else rest.push(x)}
 candidates=first.concat(rest)
 }
-return candidates
+prevKey=cacheKey;prevResult=candidates;return candidates
 }
 const goals={Design:/design|figma|interface|frontend/,Development:/code|develop|software|debug|programming/,Data:/analytics|data|spreadsheet|excel/,Business:/business|marketing|sales|seo/,Beginner:/beginner|practitioner|associate|fundamental/,Engineering:/engineering|machine learning|agentic/}
 function source(x){return x.m.feed||({Certification:x.o,Skill:x.m.codex?'OpenAI':x.o==='Anthropic'?'Anthropic':'skills.sh',MCP:'Official MCP registry',Plugin:x.m.codex?'OpenAI':'Claude marketplace'})[x.t]}
@@ -259,7 +265,7 @@ $('#clear').onclick=clearAll
 $('#export').onclick=async()=>{await complete;let data=[...bundles.values(),...all].filter(x=>fav.has(x.id)).map(x=>({name:x.n,type:x.t,publisher:x.o,description:x.d,source:x.u,atlas:location.href.split('#')[0]+'#'+encodeURIComponent(x.id),contents:x.items?.map(y=>({name:y.n,source:y.u}))}));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='atlas-saved.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('#origin').onchange=$('#order').onchange=()=>{resetMode();render()}
 for(let b of document.querySelectorAll('.examples button'))b.onclick=()=>{clearAll();q.value=b.textContent;render()}
-$('#sources').onclick=()=>{show('Discovery coverage',report.length+' contributing feeds and collections. Counts exclude duplicate listings. Dates show the last successful import.');for(let [t,name,n,date] of report.sort((a,b)=>b[2]-a[2]))add('div',name+' · '+n.toLocaleString()+' '+t+' · '+new Date(date).toLocaleDateString())}
+$('#sources').onclick=()=>{show('Discovery coverage',guideCount.toLocaleString()+' AI guides generated. '+report.length+' contributing feeds and collections. Counts exclude duplicate listings. Dates show the last successful import.');for(let [t,name,n,date] of report.sort((a,b)=>b[2]-a[2]))add('div',name+' · '+n.toLocaleString()+' '+t+' · '+new Date(date).toLocaleDateString())}
 origins()
 
 
@@ -269,7 +275,7 @@ resetMode()
 document.body.classList.toggle('dark',localStorage.theme?localStorage.theme==='dark':true)
 $('#theme').onclick=()=>{localStorage.theme=document.body.classList.toggle('dark')?'dark':'light'}
 $('#hot').onclick=()=>{resetMode();type='Skill';only=false;$('#origin').value='';origins();hotMode=true;$('#hot').classList.add('active');q.value=$('#goal').value='';render()}
-q.oninput=$('#goal').onchange=()=>{resetMode();clearTimeout(timer);timer=setTimeout(()=>render(),180)}
+q.oninput=$('#goal').onchange=()=>{resetMode();clearTimeout(timer);timer=setTimeout(()=>render(),100)}
 function add(tag,text,url){let a=document.createElement(tag);a.textContent=text;if(url){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}extra.append(a);return a}
 $('#submit').onclick=()=>{show('Submit a resource','Submissions are public GitHub issues. Include the publisher, source, license, use case and setup documentation. Never include credentials.');add('a','Open submission form',repo+'/new?title=Submission%3A+&body='+encodeURIComponent('Type:\nName:\nPublisher:\nSource URL:\nLicense:\nUse case:\nSetup docs:\n'))}
 function detail(x,back){
@@ -293,38 +299,26 @@ function detail(x,back){
  add('h3',cert?'What you’ll learn':'What it does')
  let description=add('p',x.d)
  let guide=m.slug==='superpowers'&&parent===superpack?['Organize a software change from design through testing and review.','I want to add passwordless sign-in. Start with brainstorming, then propose an implementation plan with tests. Ask for approval before coding.']:m.repo==='obra/superpowers'&&guides[m.slug]
- let sample=guide?.[1]
- let prompt,excerpt
+ let excerpt,hasAI=false
  if(!cert){
- let topic=x.n+' '+x.d.slice(0,100)
- let cases=[
- [/debug|diagnos|troubleshoot/i,'Investigate a failure before attempting a fix.','Use the error log and reproduction steps to isolate the cause. Show how to verify the fix.'],
- [/figma|design|frontend|ui kit/i,'Translate a visual brief into concrete design decisions.','Review my checkout screen for mobile layout and keyboard access. Suggest three changes and explain the tradeoffs.'],
- [/xlsx|spreadsheet|excel|csv/i,'Turn rows of data into a decision or report.','Check this sales sheet for missing values, summarize monthly totals and flag any outliers.'],
- [/playwright|testing|test driven/i,'Check that important user flows work and catch regressions.','Test sign-in with valid and invalid inputs. Report the expected result and the actual behavior.'],
- [/pull request|code review|github/i,'Review changes and identify issues before merging.','Summarize this pull request and flag likely regressions with file references.'],
- [/pdf|documents?|docx/i,'Work with a document while preserving the original.','Extract the key decisions from my document and link each to its page or section.'],
- [/postgres|sql|database/i,'Explore a database or plan changes with a clear schema.','Use the schema to propose a read-only query for weekly active users. Explain your assumptions.'],
- [/video|image generation/i,'Turn a creative brief into a draft with explicit output constraints.','Prepare a product launch concept for a square social post. Show the draft prompt before generating anything.']]
- cases.push(
- [/slides|pptx|presentation/i,'Turn a brief into a slide outline with a clear takeaway.','Turn this report into a five-slide briefing. Include evidence for each recommendation.'],
- [/slack|teams|discord/i,'Summarize a discussion or draft a message for a specific channel.','Summarize this thread into decisions, owners and open questions. Leave the message as a draft.'],
- [/calendar|meeting/i,'Prepare for a meeting with clear objectives and context.','Turn these notes into a 30-minute agenda. Highlight unresolved decisions and dependencies.'],
- [/marketing|seo|copywriting/i,'Improve a page for a specific audience and search intent.','Review this product page for first-time buyers. Recommend three changes and explain how to measure them.'],
- [/analytics|visualization|dashboard/i,'Choose a metric and understand the pattern behind it.','Use this dataset to explain the change in weekly retention. Show the calculation and identify missing data.'],
- [/deploy|aws|azure|cloudflare|vercel/i,'Plan a change to a hosted app before touching a live environment.','Review the staging configuration and identify deployment prerequisites, cost risks and rollback steps. Do not deploy.'],
- [/research|literature|papers/i,'Compare evidence before making a decision.','Compare published evidence on this question. Cite each source and flag conflicting findings.'],
- [/notion|linear|jira|asana|trello/i,'Organize a project without losing decisions or owners.','Turn these notes into proposed tasks with owners, dependencies and acceptance criteria. Show a draft before saving.'],
- [/python|typescript|javascript|react|rust|swift/i,'Review a focused code change against the project conventions.','Review this module for maintainability. Propose a small refactor and a regression test.'],
- [/api|mcp builder/i,'Define the boundary between two services.','Inspect this API specification and propose a minimal integration with authentication, error handling and tests.'])
-
-let match=cases.find(([re])=>re.test(x.n))
- add('h3','When to use it')
- add('p',guide?'Start with the relevant issue, code or design. '+(m.slug==='brainstorming'?'Use this before committing to a solution, while requirements and tradeoffs are still open.':m.slug==='systematic-debugging'?'Use this after you can reproduce the failure and before trying fixes.':'Agree on the expected outcome first, then ask the agent to show how it checked the result.'):match?.[1]||(x.t==='Plugin'?'Choose this plugin when you want '+x.n+' available across sessions. Check which integrations and accounts it needs before enabling it.':x.t==='MCP'?'Connect your agent to '+x.n+' when it needs tools or data outside the conversation. Start with read-only access.':'Use '+x.n+' for a repeatable task. Give your agent the relevant files, constraints and a concrete success criterion.'))
- add('h3','Example prompt')
- prompt=add('pre',sample||('Use '+x.n+'. '+(match?.[2]||'For [my goal], inspect [input] and explain what you can do. Propose a plan and ask before modifying files or external services.')))
- add('button','Copy prompt').onclick=async e=>{await navigator.clipboard.writeText(prompt.textContent);e.target.textContent='Copied'}
+ let slot=add('div','Checking for a documentation guide…')
  excerpt=add('div','')
+ let k=0;for(let c of x.id)k=(k*31+c.charCodeAt(0))&255
+ let el=(tag,value)=>{let z=document.createElement(tag);z.textContent=value;slot.append(z);return z}
+ let example=p=>{el('h3','Try this prompt');el('pre',p);el('button','Copy prompt').onclick=async e=>{await navigator.clipboard.writeText(p);e.target.textContent='Copied'}}
+ fetch('g/'+k+'.json?v='+boot.version).then(r=>r.json()).then(records=>{
+ let g=records[x.id]
+ slot.replaceChildren()
+ if(!g?.explanation||g.link!==x.u||g.sha!==m.sha){
+ if(guide)example(guide[1])
+ el('p','AI guide not available yet. See the publisher’s documentation for supported workflows.')
+ return
+ }
+ hasAI=true;description.textContent=g.explanation
+ el('h3','Real-world example');el('p',g.scenario);example(g.prompt)
+ el('p','AI-generated from publisher documentation · Checked '+new Date(g.checked).toLocaleDateString()+'. Verify suggested actions before use.')
+ if(/^https:\/\/(raw\.githubusercontent\.com|registry\.npmjs\.org)\//.test(g.source)){let a=el('a','Read the source ↗');a.href=g.source;a.target='_blank';a.rel='noopener noreferrer'}
+ }).catch(()=>{slot.textContent='Guide unavailable. See the source for instructions.'})
  }
 
 
@@ -376,9 +370,9 @@ end()
  fetch(url,{signal:AbortSignal.timeout(12000),credentials:'omit'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>{
  preview.textContent=s.slice(0,18000)+(s.length>18000?'\n… Open SKILL.md for the full text.':'')
  let d=s.match(/^description:[ \t]*([^\n]+(?:\n[ \t]+[^\n]+)*)/m)?.[1]?.replace(/^[>|'"\s-]+|["'\s]+$/g,'').replace(/\s+/g,' ')
- if(d?.length>12&&!guide)description.textContent=d.slice(0,1100)
+ if(d?.length>12&&!guide&&!hasAI)description.textContent=d.slice(0,1100)
  let text=s.replace(/^---[\s\S]*?\n---/,'').split('\n\n').map(v=>v.trim()).find(v=>v.length>60&&!/^[#<|]/.test(v))
- if(!guide&&!d&&text&&/^(Skill for |Agent workflow for )/.test(description.textContent))description.textContent=text.slice(0,500);if(text&&excerpt){let h=document.createElement('h3');h.textContent='From the publisher';let p=document.createElement('p');p.textContent=text.slice(0,550);excerpt.append(h,p)}
+ if(!hasAI&&!guide&&!d&&text&&/^(Skill for |Agent workflow for )/.test(description.textContent))description.textContent=text.slice(0,500);if(text&&excerpt){let h=document.createElement('h3');h.textContent='From the publisher';let p=document.createElement('p');p.textContent=text.slice(0,550);excerpt.append(h,p)}
  }).catch(()=>preview.textContent='Preview unavailable. Follow the source link to read the publisher instructions.')
  }
  end();panels[0][1].click()
@@ -426,15 +420,35 @@ if(id===seq){matches=top.slice(0,12);render()}
 
 document.onkeydown=e=>{if(e.key==='/'&&!dlg.open&&document.activeElement!==q){e.preventDefault();q.focus()}}
 render()
-let openedHash='';function deep(){if(openedHash===location.hash)return;let x=[...bundles.values(),...all].find(x=>encodeURIComponent(x.id)===location.hash.slice(1));if(x&&!dlg.open){openedHash=location.hash;detail(x)}}
+let openedHash='';function deep(){if(openedHash===location.hash||dlg.open)return;let key;try{key=decodeURIComponent(location.hash.slice(1))}catch{return}let x=bundles.get(key)||all.find(x=>x.id===key);if(x&&!dlg.open){openedHash=location.hash;detail(x)}}
 deep();onhashchange=()=>{openedHash='';deep()}
-const complete=read('servers').then(rows=>{for(let a of rows)all.push(entry('MCP',a));loaded=true;origins();if(!matches)render(true);if(!dlg.open)deep()}).catch(()=>{note.textContent='Full MCP list unavailable. Showing the smaller directory.'})
-let c=$('canvas'),ctx=c.getContext('2d')
-function paint(){let w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2
-for(let j=0;j<55;j++)for(let k=0;k<115;k++){
-let t=k/115,y=h*(.46+.31*Math.sin(t*6+j*.029)+.009*j)
-ctx.fillStyle='rgba(255,'+(110+j*2)+',83,'+t+')';ctx.beginPath();ctx.arc(w*(.51+t*.51),y,1+t*3,0,7);ctx.fill()}}
-onresize=paint;paint()
+async function completeIndex(){
+ let status=$('#progress')
+ try{
+ const {tail,stats:more}=await compressed('rest')
+ Object.assign(stats,more)
+ let batch=[]
+ for(let [t,items] of Object.entries(tail))for(let a of items)batch.push(entry(t,a))
+ all=all.concat(batch)
+ buildCollections(batch)
+ origins();render(true);deep()
+ let i=0
+ await Promise.all(Array.from({length:3},async()=>{
+ while(i<boot.parts){
+ let part=i++,rows=await compressed('mcp'+part)
+ for(let a of rows)all.push(entry('MCP',a))
+ status.textContent='Loading directory · '+Math.floor(all.length/total*100)+'%'
+ await new Promise(r=>setTimeout(r,0))
+ }
+ }))
+ loaded=true;origins();if(!matches)render(true);deep()
+ status.textContent='';performance.mark('atlas-ready')
+ }catch(e){status.textContent='Some listings could not load. Refresh to retry.';console.warn(e)}
+}
+performance.mark('atlas-first')
+const complete=completeIndex()
+
+
 </script></html>
 
 

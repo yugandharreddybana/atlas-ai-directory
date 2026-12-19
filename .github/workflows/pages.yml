@@ -68,11 +68,13 @@ jobs:
         with:
           name: explanations
           path: site
+      - run: node pack.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: release
         uses: actions/deploy-pages@v4
+
 
 
 
