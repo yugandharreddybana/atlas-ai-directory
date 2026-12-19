@@ -317,7 +317,7 @@ function detail(x,back){
  hasAI=true;description.textContent=g.explanation
  el('h3','Real-world example');el('p',g.scenario);example(g.prompt)
  el('p','AI-generated from publisher documentation · Checked '+new Date(g.checked).toLocaleDateString()+'. Verify suggested actions before use.')
- if(/^https:\/\/(raw\.githubusercontent\.com|registry\.npmjs\.org)\//.test(g.source)){let a=el('a','Read the source ↗');a.href=g.source;a.target='_blank';a.rel='noopener noreferrer'}
+ if(/^https:\/\//.test(g.source)){let a=el('a','Read the source ↗');a.href=g.source;a.target='_blank';a.rel='noopener noreferrer'}
  }).catch(()=>{slot.textContent='Guide unavailable. See the source for instructions.'})
  }
 
