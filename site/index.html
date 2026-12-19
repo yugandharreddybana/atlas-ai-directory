@@ -426,8 +426,8 @@ if(id===seq){matches=top.slice(0,12);render()}
 
 document.onkeydown=e=>{if(e.key==='/'&&!dlg.open&&document.activeElement!==q){e.preventDefault();q.focus()}}
 render()
-function deep(){let x=[...bundles.values(),...all].find(x=>encodeURIComponent(x.id)===location.hash.slice(1));if(x&&!dlg.open)detail(x)}
-deep();onhashchange=deep
+let openedHash='';function deep(){if(openedHash===location.hash)return;let x=[...bundles.values(),...all].find(x=>encodeURIComponent(x.id)===location.hash.slice(1));if(x&&!dlg.open){openedHash=location.hash;detail(x)}}
+deep();onhashchange=()=>{openedHash='';deep()}
 const complete=read('servers').then(rows=>{for(let a of rows)all.push(entry('MCP',a));loaded=true;origins();if(!matches)render(true);if(!dlg.open)deep()}).catch(()=>{note.textContent='Full MCP list unavailable. Showing the smaller directory.'})
 let c=$('canvas'),ctx=c.getContext('2d')
 function paint(){let w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2
@@ -436,6 +436,7 @@ let t=k/115,y=h*(.46+.31*Math.sin(t*6+j*.029)+.009*j)
 ctx.fillStyle='rgba(255,'+(110+j*2)+',83,'+t+')';ctx.beginPath();ctx.arc(w*(.51+t*.51),y,1+t*3,0,7);ctx.fill()}}
 onresize=paint;paint()
 </script></html>
+
 
 
 
