@@ -28,5 +28,25 @@
     "explanation": "Helps teams request reviews, evaluate feedback and verify fixes with evidence.",
     "scenario": "Two reviewers disagree on a suggested refactor. The author needs to decide what to change before marking the work complete.",
     "prompt": "Compare these review comments with the current parser and its tests. Separate demonstrated defects from preferences and propose a verification step for each requested change."
+  },
+  "50a4ede62266a1377f901fb203aa28d40668a7b0909d8bf10aa01ef9637975e8": {
+    "explanation": "Searches the agent skills ecosystem for reusable workflows that match a task.",
+    "scenario": "A developer needs accessibility checks for a React app and wants to compare existing skills before writing one.",
+    "prompt": "Find skills for auditing keyboard navigation in React. Compare what each checks and link its repository. Do not install anything."
+  },
+  "ef075d8ed0624bc5d7e2d5ee5db4ad6279472956d76e27271bf5079c4ac7203b": {
+    "explanation": "A collection of engineering workflows that includes structured questioning to clarify a design before development.",
+    "scenario": "Two teams disagree on how to define an active user. They need a shared definition before changing their reporting code.",
+    "prompt": "Use the grill-me workflow to question my proposed active-user metric. Ask one question at a time and record the decisions we still need to make."
+  },
+  "cba02945f6c46211538f448083619455175d776c14a36566458e771c9e60f50e": {
+    "explanation": "Guides a coding agent through a software change using a collection of planning, implementation and verification skills.",
+    "scenario": "A team wants to introduce CSV export without changing the existing spreadsheet download. It needs a design, a small implementation plan and meaningful tests.",
+    "prompt": "Help me add CSV export alongside our existing spreadsheet download. Clarify formatting requirements first, then propose a plan with tests for commas and line breaks. Wait for approval before editing files."
+  },
+  "a3ec1e1c9871243d93a5f14ae21f62a1353f950497c97bb4e44e66541c716e6d": {
+    "explanation": "Helps explain how a feature works in an application by gathering evidence about its behavior.",
+    "scenario": "A designer wants to document the scrolling behavior in their own prototype so another team can reproduce the interaction.",
+    "prompt": "Inspect the scrolling interaction in my local prototype. Describe the timing, easing and stopping behavior. Separate what you measured from what you inferred."
   }
 }
