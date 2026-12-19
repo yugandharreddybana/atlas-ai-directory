@@ -13,7 +13,37 @@ concurrency:
   group: atlas-pages
   cancel-in-progress: false
 jobs:
+  guides:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate documentation guides
+        continue-on-error: true
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund node-llama-cpp@3.22.4
+          curl --fail --location --retry 2 https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf -o model.gguf
+          echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  model.gguf" | sha256sum -c -
+          node guide.mjs
+      - run: |
+          mkdir -p ai
+          if [ ! -s ai/guides.json ]; then
+            curl -fsSL https://yugandharreddybana.github.io/atlas-ai-directory/guides.json -o ai/guides.json || echo '{}' > ai/guides.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: explanations
+          path: ai/guides.json
+          retention-days: 2
   publish:
+    needs: guides
+
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -34,10 +64,15 @@ jobs:
       - run: node discover.mjs && node assemble.mjs
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: explanations
+          path: site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: release
         uses: actions/deploy-pages@v4
+
 
 
