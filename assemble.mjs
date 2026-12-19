@@ -7,7 +7,7 @@ for(let [t,v] of Object.entries(db)){
  report.push([t,{MCP:'Official MCP registry',Plugin:'Claude & Codex marketplaces',Skill:'skills.sh, Anthropic & OpenAI',Certification:'AWS & Google Cloud'}[t],v.items.length,v.date])
 }
 function include(t,a){
- let m=a[4]||{},key=[t,m.repo||a[1],m.slug||a[0]].join('|').toLowerCase()
+ let m=a[4]||{},key=[t,m.repo||a[1],m.slug||(t==='Skill'?a[0].replaceAll(' ','-'):a[0])].join('|').toLowerCase()
  if(t==='MCP')key=t+'|'+(m.pkg||a[1]+'|'+a[0])
  if(seen.has(key)){let prev=seen.get(key);if(m.path){prev[4]={...m,...prev[4]};if(m.rich)prev[2]=a[2]}return false}
  seen.set(key,a);return true
@@ -47,3 +47,4 @@ batch.forEach((r,i)=>{let x=data['r'+i];if(x)stats[r]={stars:x.stargazerCount,ar
 }
 write('stars',stats)
 }
+
